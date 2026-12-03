@@ -78,7 +78,9 @@ with training_tab:
 
 with context_tab:
     st.subheader("移动或删除证据，问答系统会怎样？")
-    sweep = json.loads((RESULTS / "context_sweep.json").read_text(encoding="utf-8"))
+    archives = {"核对对象和字段": "context_sweep_matched.json", "原版相似度检索": "context_sweep.json"}
+    version = st.radio("检索方式", list(archives), horizontal=True)
+    sweep = json.loads((RESULTS / archives[version]).read_text(encoding="utf-8"))
     trials = sweep["trials"]
     budgets = sorted({r["budget"] for r in trials})
     st.write("两个自编档案各有一个目标记录和两条相似记录。表中分子为答对的次数。移除证据后，正确行为是拒答。")
@@ -104,7 +106,8 @@ with context_tab:
     if citation.startswith("note-"):
         _, start, end = citation.split("-")
         location = f"引文在原文第 {int(start) + 1:,} 至 {int(end):,} 个字符。"
-    st.caption(f"材料实长 {row['note_tokens']:,} token，提示读入 {row['prompt_tokens']:,} token。{location}")
+    processing = f"提示读入 {row['prompt_tokens']:,} token" if row["prompt_tokens"] else "在检索阶段直接拒答"
+    st.caption(f"材料实长 {row['note_tokens']:,} token，{processing}。{location}")
     if row["verified"] and not row["correct"]:
         st.write("这句话可以在原文中找到，但它说的是另一条记录。逐字核对引文仍会漏掉对象错误。")
     with st.expander("查看材料中保留的两条相似记录"):

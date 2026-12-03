@@ -8,6 +8,12 @@ CASE = re.compile(r"(?:案例|样本|编号|记录|case|id)\s*[-#：:]?\s*(\d+)"
 REVERSE_CASE = re.compile(r"第?\s*(\d+)\s*号(?:案例|样本|记录)")
 SPLIT = re.compile(r"(?:测试(?:集)?|测评|评测|换成|那么|那|改看|换到|在)\s*([AB])(?=[^a-z]|$)", re.I)
 FOLLOW = re.compile(r"^(那|那么|它|这条|这个|上面|刚才|再问|其中|换成|还有|这个数|如果换)")
+ID_FIELD = r"(?:编号|代号|编码|批号)"
+NOTE_ID_QUERY = re.compile(
+    r"(?:请问)?(?:根据|在)?(?:这份|这段|上述)?(?:补充材料|材料|原文|笔记|文档)(?:中|里|内)?的?[,、]?"
+    rf"([^,;!?。]+)的([\w-]*{ID_FIELD})(?:是|为)?(?:什么|多少|哪一个|哪个)[呢吗]?[?。]?"
+)
+NOTE_ID_ASSIGNMENT = re.compile(rf"(.+?{ID_FIELD})\s*(?:[是为]\s*:?|[:=])\s*([^\s:。!?;,=][^:。!?;,=]*)")
 UNRECORDED = re.compile(r"真实姓名|作者姓名|学号|身份证|手机号|家庭住址|精确版本|具体版本号|排行榜|榜单|全量.{0,8}(得分|分数|准确率)|训练.{0,6}(费用|花费|电费)")
 ALIASES = {"总分": " 联合得分", "总成绩": " 联合得分", "分数": " 得分", "误伤": " 误报",
            "误判成协作": " 误报", "找出": " 检出", "占比": " 权重", "头尾": " 首尾",
@@ -23,19 +29,32 @@ def scope_of(text):
     return ""
 
 
-def note_hits(question, text):
+def note_hits(question, text, record_keys=()):
     """Keep the original character span so the model's quote can be verified after decoding."""
     normalized = clean(question).lower()
     query = {normalized[i:i + 2] for i in range(len(normalized) - 1)}
     hits, seen = [], set()
-    for match in re.finditer(r"[^。！？!?\n]+[。！？!?]?", text):
+    record_value = None
+    clauses = r"[^。！？!?，,；;\n]+[。！？!?，,；;]?" if record_keys else r"[^。！？!?\n]+[。！？!?]?"
+    for match in re.finditer(clauses, text):
         for offset in range(0, len(match[0]), 400):
             part = match[0][offset:offset + 400]
             answer = part.strip()
             if len(answer) < 2 or answer in seen:
                 continue
+            normalized_answer = clean(answer)
+            if record_keys:
+                # Bind the named field to its owner within one clause, before ranking similar records.
+                assignment = NOTE_ID_ASSIGNMENT.match(normalized_answer) if offset == 0 else None
+                if (not assignment or normalized_answer.endswith("?")
+                        or assignment[1].lower().replace(" ", "") not in record_keys):
+                    continue
+                found = assignment[2].strip()
+                if record_value is not None and found != record_value:
+                    return []
+                record_value = found
             seen.add(answer)
-            value = clean(answer).lower()
+            value = normalized_answer.lower()
             grams = {value[i:i + 2] for i in range(len(value) - 1)}
             common = len(grams & query)
             if common < 2:
@@ -56,6 +75,10 @@ def retrieve(index, question, history, notes, improved):
     case, scope = CASE.search(question) or REVERSE_CASE.search(question), scope_of(question)
     follow = bool(previous and FOLLOW.search(question))
     if notes:
+        key = NOTE_ID_QUERY.fullmatch(clean(question).lower().replace(" ", ""))
+        if key:
+            owner, field = key.groups()
+            return note_hits(question, notes, (owner + "的" + field, owner + field))
         local = note_hits(question, notes)
         if local and local[0]["score"] >= 0.17:
             return local

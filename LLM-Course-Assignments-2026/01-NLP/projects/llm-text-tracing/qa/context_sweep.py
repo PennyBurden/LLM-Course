@@ -92,6 +92,7 @@ def run(args):
                 print(budget, case_id, position, correct, turn["answer"], flush=True)
     write_json(args.out, {
         "model": MODEL_ID, "revision": REVISION, "device": str(model.device), "cases": CASES,
+        "note_retrieval": "编号查询核对同一分句的对象、字段和取值",
         "positions": POSITIONS, "index": json.loads((args.index / "manifest.json").read_text()),
         "trials": rows,
     })
@@ -101,5 +102,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--index", type=Path, default=Path("runs/qa-index"))
     parser.add_argument("--model-dir", type=Path)
-    parser.add_argument("--out", type=Path, default=Path("results/context_sweep.json"))
+    parser.add_argument("--out", type=Path, default=Path("results/context_sweep_matched.json"))
     run(parser.parse_args())

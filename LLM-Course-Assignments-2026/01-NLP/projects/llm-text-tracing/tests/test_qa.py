@@ -55,6 +55,20 @@ class EvidenceQATest(unittest.TestCase):
         generator.choose = lambda prompt, passages: (0, "未经证实的内容", 20)
         self.assertEqual(answer(self.index, generator, query, notes=notes)["answer"], REFUSAL)
 
+    def test_named_identifier_must_belong_to_the_same_record(self):
+        question = "请问根据材料，A-7 探头的出厂编码是多少？"
+        distractors = "A-7 探头的出厂编码是什么？A-7 探头已入库，XA-7 探头的出厂编码为 Q-11。A-7 探头的送检编码为 K-05。"
+        target = "Ａ-７ 探头的出厂编码：B-42。"
+        notes = distractors + "\n  " + target
+        row = answer(self.index, QuoteFirst(), question, notes=notes)
+        start = notes.index(target)
+        self.assertEqual((row["answer"], row["citation"]), (target, f"note-{start}-{start + len(target)}"))
+        generator = QuoteFirst()
+        with patch.object(generator, "choose", side_effect=AssertionError("拒答不应调用模型")):
+            for text in (distractors, notes + "\nA-7 探头的出厂编码是 B-43。", notes + "\nA-7 探头的出厂编码是 b-42。"):
+                row = answer(self.index, generator, question, notes=text)
+                self.assertEqual((row["answer"], row["citation"]), (REFUSAL, ""))
+
     def test_calculation_separates_missing_citation_and_wrong_answer(self):
         turns = [
             {"expected": "a", "citation": "a", "correct": True, "verified": True, "retrieved": ["a"]},

@@ -1,0 +1,301 @@
+{
+  "input_sha256": "d4ba3f75233b34098664e6a5cb8e116a4d91db77f7d8d9393d611b187846bf07",
+  "metrics": {
+    "turns": 18,
+    "answerable": 12,
+    "answered": 12,
+    "correct_answers": 18,
+    "answer_accuracy": 1.0,
+    "correct_citations": 12,
+    "citation_micro_f1": 1.0,
+    "unsupported_answers": 0,
+    "unsupported_per_answer": 0.0,
+    "verified_quotes": 12,
+    "correct_refusals": 6,
+    "recall_at_k": {
+      "1": 1.0,
+      "2": 1.0,
+      "3": 1.0,
+      "4": 1.0,
+      "5": 1.0
+    }
+  },
+  "turns": [
+    {
+      "turn": "1.1",
+      "question": "测试 A 的字符基线与首尾方案总分是多少？",
+      "expected": "a-score",
+      "required": [
+        "0.6706",
+        "0.6890"
+      ],
+      "correct": true,
+      "answer": "在测试 A 的 768 篇子集上，字符基线的联合得分为 0.6706，首尾检测配字符溯源为 0.6890。",
+      "citation": "a-score",
+      "verified": true,
+      "retrieved": [
+        "a-score"
+      ],
+      "prompt_tokens": 105
+    },
+    {
+      "turn": "1.2",
+      "question": "换成测试 B 呢？",
+      "expected": "b-score",
+      "required": [
+        "0.5548",
+        "0.5237"
+      ],
+      "correct": true,
+      "answer": "在测试 B 的 768 篇子集上，字符基线的联合得分为 0.5548，首尾检测配字符溯源为 0.5237。",
+      "citation": "b-score",
+      "verified": true,
+      "retrieved": [
+        "b-score"
+      ],
+      "prompt_tokens": 161
+    },
+    {
+      "turn": "1.3",
+      "question": "再换回 A 呢？",
+      "expected": "a-score",
+      "required": [
+        "0.6706",
+        "0.6890"
+      ],
+      "correct": true,
+      "answer": "在测试 A 的 768 篇子集上，字符基线的联合得分为 0.6706，首尾检测配字符溯源为 0.6890。",
+      "citation": "a-score",
+      "verified": true,
+      "retrieved": [
+        "a-score"
+      ],
+      "prompt_tokens": 218
+    },
+    {
+      "turn": "1.4",
+      "question": "验证集呢？",
+      "expected": "dev-score",
+      "required": [
+        "0.6809",
+        "0.6937"
+      ],
+      "correct": true,
+      "answer": "在验证子集的 384 篇文本上，字符基线的联合得分为 0.6809，首尾检测配字符溯源为 0.6937。",
+      "citation": "dev-score",
+      "verified": true,
+      "retrieved": [
+        "dev-score",
+        "position"
+      ],
+      "prompt_tokens": 345
+    },
+    {
+      "turn": "2.1",
+      "question": "测试 A 的四段模型误报了多少篇？",
+      "expected": "a-false",
+      "required": [
+        "61",
+        "86"
+      ],
+      "correct": true,
+      "answer": "测试 A 上，四段均值将 61 篇其他类别文本误报为协作，加入相邻差异后增至 86 篇，多出 25 篇误报。",
+      "citation": "a-false",
+      "verified": true,
+      "retrieved": [
+        "a-false"
+      ],
+      "prompt_tokens": 105
+    },
+    {
+      "turn": "2.2",
+      "question": "那换成 B 呢？",
+      "expected": "",
+      "required": [],
+      "correct": true,
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "citation": "",
+      "verified": false,
+      "retrieved": [],
+      "prompt_tokens": 0
+    },
+    {
+      "turn": "2.3",
+      "question": "再看 A 呢？",
+      "expected": "a-false",
+      "required": [
+        "61",
+        "86"
+      ],
+      "correct": true,
+      "answer": "测试 A 上，四段均值将 61 篇其他类别文本误报为协作，加入相邻差异后增至 86 篇，多出 25 篇误报。",
+      "citation": "a-false",
+      "verified": true,
+      "retrieved": [
+        "a-false"
+      ],
+      "prompt_tokens": 181
+    },
+    {
+      "turn": "3.1",
+      "question": "测试 B 的字符基线与首尾方案分别漏检几篇纯机器文本？",
+      "expected": "b-missed",
+      "required": [
+        "71",
+        "101"
+      ],
+      "correct": true,
+      "answer": "测试 B 子集有 298 篇纯机器文本，字符基线漏检 71 篇，首尾检测配字符溯源漏检 101 篇。",
+      "citation": "b-missed",
+      "verified": true,
+      "retrieved": [
+        "b-missed"
+      ],
+      "prompt_tokens": 114
+    },
+    {
+      "turn": "3.2",
+      "question": "那换成 A 呢？",
+      "expected": "",
+      "required": [],
+      "correct": true,
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "citation": "",
+      "verified": false,
+      "retrieved": [],
+      "prompt_tokens": 0
+    },
+    {
+      "turn": "3.3",
+      "question": "验证集呢？",
+      "expected": "",
+      "required": [],
+      "correct": true,
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "citation": "",
+      "verified": false,
+      "retrieved": [],
+      "prompt_tokens": 0
+    },
+    {
+      "turn": "3.4",
+      "question": "回到测试 B 呢？",
+      "expected": "b-missed",
+      "required": [
+        "71",
+        "101"
+      ],
+      "correct": true,
+      "answer": "测试 B 子集有 298 篇纯机器文本，字符基线漏检 71 篇，首尾检测配字符溯源漏检 101 篇。",
+      "citation": "b-missed",
+      "verified": true,
+      "retrieved": [
+        "b-missed"
+      ],
+      "prompt_tokens": 205
+    },
+    {
+      "turn": "4.1",
+      "question": "测试 A 的四段方案检出了多少篇人机协作文本？",
+      "expected": "a-collab",
+      "required": [
+        "126",
+        "136"
+      ],
+      "correct": true,
+      "answer": "测试 A 有 264 篇真实协作文本，四段均值检出 126 篇，加入相邻差异后检出 136 篇，召回率从 47.7% 升至 51.5%。",
+      "citation": "a-collab",
+      "verified": true,
+      "retrieved": [
+        "a-collab"
+      ],
+      "prompt_tokens": 126
+    },
+    {
+      "turn": "4.2",
+      "question": "测试 B 呢？",
+      "expected": "",
+      "required": [],
+      "correct": true,
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "citation": "",
+      "verified": false,
+      "retrieved": [],
+      "prompt_tokens": 0
+    },
+    {
+      "turn": "4.3",
+      "question": "那测试 B 的字符基线和首尾方案的联合得分是多少？",
+      "expected": "b-score",
+      "required": [
+        "0.5548",
+        "0.5237"
+      ],
+      "correct": true,
+      "answer": "在测试 B 的 768 篇子集上，字符基线的联合得分为 0.5548，首尾检测配字符溯源为 0.5237。",
+      "citation": "b-score",
+      "verified": true,
+      "retrieved": [
+        "b-score"
+      ],
+      "prompt_tokens": 208
+    },
+    {
+      "turn": "4.4",
+      "question": "那 A 呢？",
+      "expected": "a-score",
+      "required": [
+        "0.6706",
+        "0.6890"
+      ],
+      "correct": true,
+      "answer": "在测试 A 的 768 篇子集上，字符基线的联合得分为 0.6706，首尾检测配字符溯源为 0.6890。",
+      "citation": "a-score",
+      "verified": true,
+      "retrieved": [
+        "a-score"
+      ],
+      "prompt_tokens": 263
+    },
+    {
+      "turn": "5.1",
+      "question": "样本 63 的模型家族是什么？",
+      "expected": "case-63",
+      "required": [
+        "Google"
+      ],
+      "correct": true,
+      "answer": "训练案例 63 的公开标注为纯机器生成。生成模型家族为 Google。",
+      "citation": "case-63",
+      "verified": true,
+      "retrieved": [
+        "case-63"
+      ],
+      "prompt_tokens": 73
+    },
+    {
+      "turn": "5.2",
+      "question": "测试 B 呢？",
+      "expected": "",
+      "required": [],
+      "correct": true,
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "citation": "",
+      "verified": false,
+      "retrieved": [],
+      "prompt_tokens": 0
+    },
+    {
+      "turn": "6.1",
+      "question": "那测试 B 呢？",
+      "expected": "",
+      "required": [],
+      "correct": true,
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "citation": "",
+      "verified": false,
+      "retrieved": [],
+      "prompt_tokens": 0
+    }
+  ]
+}

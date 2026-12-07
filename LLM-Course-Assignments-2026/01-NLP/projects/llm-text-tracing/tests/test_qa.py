@@ -21,6 +21,7 @@ class EvidenceQATest(unittest.TestCase):
         docs = [
             ("a", "fact", "A", "测试 A 字符基线联合得分", "测试 A 联合得分为 0.6706。", "local", "A 组结果。"),
             ("b", "fact", "B", "测试 B 字符基线联合得分", "测试 B 联合得分为 0.5548。", "local", "B 组结果。"),
+            ("b-misses", "fact", "B", "测试 B 纯机器漏检篇数", "测试 B 漏检了 71 篇纯机器文本。", "local", "漏检记录。"),
             ("case-63", "case", "", "训练案例 63", "案例 63 的家族为 Google。", "local", "原文证据。"),
         ]
         with patch("qa.index.documents", return_value=iter(docs)):
@@ -42,6 +43,38 @@ class EvidenceQATest(unittest.TestCase):
         self.assertEqual(row["citation"], "a")
         self.assertEqual(answer(self.index, QuoteFirst(), "那换成 B 呢？", [row])["citation"], "b")
         self.assertFalse(retrieve(self.index, "测试 B 四段模型误报几篇？", [], "", True))
+
+    def test_switches_preserve_the_metric_through_a_refusal_and_a_topic_change(self):
+        history = []
+        for question, expected in [
+            ("测试 B 漏检了多少篇纯机器文本？", "b-misses"),
+            ("那换成 A 呢？", ""),
+            ("验证集呢？", ""),
+            ("回到测试Ｂ呢？", "b-misses"),
+            ("那测试 B 的字符基线总分是多少？", "b"),
+            ("再看 A 呢？", "a"),
+        ]:
+            with self.subTest(question=question):
+                row = answer(self.index, QuoteFirst(), question, history)
+                self.assertEqual(row["citation"], expected)
+                self.assertEqual(row["verified"], bool(expected))
+                history.append(row)
+
+    def test_switch_needs_a_scoped_subject_and_keeps_evidence_attributes(self):
+        cases = [
+            [],
+            [{"question": "样本 63 属于哪一家？", "citation": "case-63"}],
+            [{"question": "测试 B 的样本 999 属于哪一家？", "citation": ""}],
+            [{"question": "测试 B 的累计下载量是多少？", "citation": ""}],
+            [{"question": "材料中测试 B 的结果如何？", "citation": "note-0-10"}],
+            [{"question": "测试 B 有几篇没认出来？", "citation": "b-misses"}],
+        ]
+        for history in cases:
+            with self.subTest(history=history):
+                self.assertEqual(retrieve(self.index, "那么，如果换成测试 A 呢？", history, "", True), [])
+
+        history = [{"question": "测试 A 漏检了几篇纯机器文本？", "citation": ""}]
+        self.assertEqual(retrieve(self.index, "那 B 呢？", history, "", True)[0]["id"], "b-misses")
 
     def test_personal_notes_offsets_and_quote_verification(self):
         notes = "其他内容。\n  档案批次代号是青竹。"

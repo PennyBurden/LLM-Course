@@ -11,7 +11,9 @@ RESULTS = ROOT / "results"
 POSITIONS = {"front": "前部", "middle": "中部", "end": "后部", "absent": "移除证据"}
 st.set_page_config(page_title="检测与溯源实验结果", page_icon="📊")
 st.title("实验结果")
-review_tab, training_tab, context_tab = st.tabs(["低置信度复核", "训练样本量", "长文证据定位"])
+review_tab, training_tab, context_tab, dialogue_tab = st.tabs(
+    ["低置信度复核", "训练样本量", "长文证据定位", "跨测试集追问"]
+)
 
 
 def percent(part, whole):
@@ -113,3 +115,31 @@ with context_tab:
     with st.expander("查看材料中保留的两条相似记录"):
         for sentence in sweep["cases"][topic]["distractors"]:
             st.write(sentence)
+
+with dialogue_tab:
+    st.subheader("只问“那测试 A 呢？”，系统还能答对原来的指标吗？")
+    previous = json.loads((RESULTS / "followups_previous.json").read_text(encoding="utf-8"))
+    current = json.loads((RESULTS / "followups_current.json").read_text(encoding="utf-8"))
+    old_turns = {turn["turn"]: turn for turn in previous["turns"]}
+    conversations = {}
+    for turn in current["turns"]:
+        group, _ = turn["turn"].split(".")
+        conversations.setdefault(group, []).append(turn)
+    st.write(f"同一模型和索引回放了 {len(conversations)} 组自编对话，共 {len(old_turns)} 轮。"
+             f"更新前答对 {previous['metrics']['correct_answers']} 轮，更新后答对 {current['metrics']['correct_answers']} 轮。")
+    group = st.selectbox("选择对话", list(conversations), index=2,
+                         format_func=lambda key: conversations[key][0]["question"])
+    turns = conversations[group]
+    step = st.radio("查看轮次", range(len(turns)), index=min(1, len(turns) - 1),
+                    format_func=lambda n: f"第 {n + 1} 轮", horizontal=True)
+    if step:
+        st.caption("此前提问　" + " → ".join(row["question"] for row in turns[:step]))
+    row = turns[step]
+    st.markdown(f"**本轮问题**　{row['question']}")
+    expected = row["expected"]
+    st.write(f"预期引用　{expected}" if expected else "预期结果　现有证据不足，应当拒答。")
+    for column, name, result in zip(st.columns(2), ("更新前", "更新后"), (old_turns[row["turn"]], row)):
+        column.markdown(f"**{name}**")
+        feedback = column.success if result["correct"] and result["citation"] == expected else column.warning
+        feedback(result["answer"])
+        column.caption(f"引用　{result['citation'] or '无'}")

@@ -6,8 +6,17 @@ from .index import clean
 REFUSAL = "现有资料没有足够证据回答这个问题。"
 CASE = re.compile(r"(?:案例|样本|编号|记录|case|id)\s*[-#：:]?\s*(\d+)", re.I)
 REVERSE_CASE = re.compile(r"第?\s*(\d+)\s*号(?:案例|样本|记录)")
-SPLIT = re.compile(r"(?:测试(?:集)?|测评|评测|换成|那么|那|改看|换到|在)\s*([AB])(?=[^a-z]|$)", re.I)
+SPLIT_NAME = r"(?:测试|评测|测评)(?:子集|集)?"
+SPLIT = re.compile(rf"(?:{SPLIT_NAME}|换成|那么|那|改看|换到|在)\s*([AB])(?=[^a-z]|$)", re.I)
 FOLLOW = re.compile(r"^(那|那么|它|这条|这个|上面|刚才|再问|其中|换成|还有|这个数|如果换)")
+SPLIT_LABELS = {"A": "测试 A", "B": "测试 B", "DEV": "验证子集"}
+EXPLICIT_SPLIT = re.compile(rf"{SPLIT_NAME}\s*[AB](?![a-z])|验证(?:子集|集)", re.I)
+SPLIT_SWITCH = re.compile(
+    r"(?:(?:那(?:么)?|如果|请|再|而|若)[,，]?)*"
+    r"(?:切换到|切换回|换成|换到|换回|回到|改看|改成|改为|看看|看|在|是)?"
+    rf"(?:(?:{SPLIT_NAME})?([AB])|验证(?:子集|集))"
+    r"(?:上|中)?(?:的?结果)?(?:如何|怎么样|怎样)?(?:呢|吗)?[?。.!]*", re.I
+)
 ID_FIELD = r"(?:编号|代号|编码|批号)"
 NOTE_ID_QUERY = re.compile(
     r"(?:请问)?(?:根据|在)?(?:这份|这段|上述)?(?:补充材料|材料|原文|笔记|文档)(?:中|里|内)?的?[,、]?"
@@ -18,6 +27,10 @@ UNRECORDED = re.compile(r"真实姓名|作者姓名|学号|身份证|手机号|�
 ALIASES = {"总分": " 联合得分", "总成绩": " 联合得分", "分数": " 得分", "误伤": " 误报",
            "误判成协作": " 误报", "找出": " 检出", "占比": " 权重", "头尾": " 首尾",
            "验证集": " 验证子集", "模型厂商": " 家族", "多少种": " 清单", "窗口": " 采样"}
+EXPERIMENT_ATTRIBUTES = (
+    ("四段", "相邻差异"), ("误报", "误伤", "错报"), ("漏检", "漏掉"),
+    ("联合得分", "联合成绩", "总分", "总成绩"), ("召回", "检出", "找出"), ("纯机器", "纯机写"),
+)
 
 
 def scope_of(text):
@@ -27,6 +40,30 @@ def scope_of(text):
     if "验证" in text and not re.search(r"划分|训练池|验证池|预留", text):
         return "DEV"
     return ""
+
+
+def switch_scope(question):
+    match = SPLIT_SWITCH.fullmatch(clean(question).replace(" ", ""))
+    return (match[1] or "DEV").upper() if match else ""
+
+
+def experiment_subject(index, history):
+    """A sequence of dataset names refers back to the last substantive question."""
+    for turn in reversed(history):
+        question = turn["question"]
+        if switch_scope(question):
+            continue
+        citation = turn.get("citation")
+        if citation:
+            source = index.lookup(citation)
+            if source and source["kind"] == "fact" and source["scope"] in SPLIT_LABELS:
+                return EXPLICIT_SPLIT.sub(" ", question), EXPLICIT_SPLIT.sub(" ", source["title"])
+        elif (scope_of(question) and not (CASE.search(question) or REVERSE_CASE.search(question))
+              and any(term in question for group in EXPERIMENT_ATTRIBUTES for term in group)):
+            # A missing result in one split does not rule out the same metric in another.
+            return EXPLICIT_SPLIT.sub(" ", question), ""
+        break
+    return "", ""
 
 
 def note_hits(question, text, record_keys=()):
@@ -74,7 +111,16 @@ def retrieve(index, question, history, notes, improved):
     previous = history[-1] if history else {}
     case, scope = CASE.search(question) or REVERSE_CASE.search(question), scope_of(question)
     follow = bool(previous and FOLLOW.search(question))
-    if notes:
+    target = switch_scope(question)
+    context = ""
+    if target:
+        question, title = experiment_subject(index, history)
+        if not question:
+            return []
+        scope = target
+        context = f" {SPLIT_LABELS[target]} {title}"
+        follow = False
+    elif notes:
         key = NOTE_ID_QUERY.fullmatch(clean(question).lower().replace(" ", ""))
         if key:
             owner, field = key.groups()
@@ -94,7 +140,7 @@ def retrieve(index, question, history, notes, improved):
     if key:
         hit = index.lookup(key)
         return [hit] if hit else []
-    query = question
+    query = question + context
     if follow:
         prior_question = previous["question"]
         previous_doc = index.lookup(previous["citation"]) if previous.get("citation") else None
@@ -119,10 +165,9 @@ def retrieve(index, question, history, notes, improved):
         hits = [h for h in hits if any(s in (h["title"] + h["answer"]).lower() for s in pairs)]
     if scope:
         # Require the requested experiment and metric to occur in the same evidence card.
-        dimensions = (("四段", "相邻差异"), ("误报", "误伤"), ("漏检", "漏掉"),
-                      ("联合得分", "总分", "总成绩"), ("召回", "检出", "找出"))
-        for terms in dimensions:
-            if any(term in question for term in terms):
+        attributes = question + context
+        for terms in EXPERIMENT_ATTRIBUTES:
+            if any(term in attributes for term in terms):
                 hits = [h for h in hits if any(term in h["title"] + h["answer"] for term in terms)]
     return hits if hits and hits[0]["score"] >= 0.095 else []
 

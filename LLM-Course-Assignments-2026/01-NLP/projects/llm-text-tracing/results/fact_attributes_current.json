@@ -1,0 +1,209 @@
+{
+  "input_sha256": "ea50ddbc52ceaab661c2046534d238ef61b7207246d7113bc134357bc8be5a16",
+  "metrics": {
+    "turns": 12,
+    "answerable": 8,
+    "answered": 8,
+    "correct_answers": 12,
+    "answer_accuracy": 1.0,
+    "correct_citations": 8,
+    "citation_micro_f1": 1.0,
+    "unsupported_answers": 0,
+    "unsupported_per_answer": 0.0,
+    "verified_quotes": 8,
+    "correct_refusals": 4,
+    "recall_at_k": {
+      "1": 1.0,
+      "2": 1.0,
+      "3": 1.0,
+      "4": 1.0,
+      "5": 1.0
+    }
+  },
+  "turns": [
+    {
+      "turn": "1.1",
+      "question": "算总成绩时，检测和来源两项各占几成？",
+      "expected": "joint",
+      "required": [
+        "0.8",
+        "0.2"
+      ],
+      "correct": true,
+      "answer": "联合得分等于 0.8 乘检测 Macro-F1，加上 0.2 乘溯源 Macro-F1。",
+      "citation": "joint",
+      "verified": true,
+      "retrieved": [
+        "joint"
+      ],
+      "prompt_tokens": 81
+    },
+    {
+      "turn": "2.1",
+      "question": "联合评分是怎么给分类项和溯源项加权的？",
+      "expected": "joint",
+      "required": [
+        "0.8",
+        "0.2"
+      ],
+      "correct": true,
+      "answer": "联合得分等于 0.8 乘检测 Macro-F1，加上 0.2 乘溯源 Macro-F1。",
+      "citation": "joint",
+      "verified": true,
+      "retrieved": [
+        "joint"
+      ],
+      "prompt_tokens": 80
+    },
+    {
+      "turn": "3.1",
+      "question": "请给出联合得分中两个分项所用的系数。",
+      "expected": "joint",
+      "required": [
+        "0.8",
+        "0.2"
+      ],
+      "correct": true,
+      "answer": "联合得分等于 0.8 乘检测 Macro-F1，加上 0.2 乘溯源 Macro-F1。",
+      "citation": "joint",
+      "verified": true,
+      "retrieved": [
+        "joint"
+      ],
+      "prompt_tokens": 80
+    },
+    {
+      "turn": "4.1",
+      "question": "默认的文本检测器采用哪款预训练模型？",
+      "expected": "default-window",
+      "required": [
+        "Qwen2.5-0.5B"
+      ],
+      "correct": true,
+      "answer": "默认检测器使用冻结的 Qwen2.5-0.5B，分别读取开头和结尾各最多 64 个 token。",
+      "citation": "default-window",
+      "verified": true,
+      "retrieved": [
+        "default-window"
+      ],
+      "prompt_tokens": 87
+    },
+    {
+      "turn": "5.1",
+      "question": "首尾检测器的基座叫什么？",
+      "expected": "default-window",
+      "required": [
+        "Qwen2.5-0.5B"
+      ],
+      "correct": true,
+      "answer": "默认检测器使用冻结的 Qwen2.5-0.5B，分别读取开头和结尾各最多 64 个 token。",
+      "citation": "default-window",
+      "verified": true,
+      "retrieved": [
+        "default-window"
+      ],
+      "prompt_tokens": 85
+    },
+    {
+      "turn": "6.1",
+      "question": "项目默认用来做检测的模型名称是什么？",
+      "expected": "default-window",
+      "required": [
+        "Qwen2.5-0.5B"
+      ],
+      "correct": true,
+      "answer": "默认检测器使用冻结的 Qwen2.5-0.5B，分别读取开头和结尾各最多 64 个 token。",
+      "citation": "default-window",
+      "verified": true,
+      "retrieved": [
+        "default-window"
+      ],
+      "prompt_tokens": 85
+    },
+    {
+      "turn": "7.1",
+      "question": "训练检测器时一共用了多少条文本？",
+      "expected": "sample",
+      "required": [
+        "1,536"
+      ],
+      "correct": true,
+      "answer": "检测器用 1,536 条文本训练，三个检测类别各 512 条，其中八个机器家族各 64 条。",
+      "citation": "sample",
+      "verified": true,
+      "retrieved": [
+        "sample",
+        "default-window",
+        "joint",
+        "scope",
+        "labels"
+      ],
+      "prompt_tokens": 180
+    },
+    {
+      "turn": "8.1",
+      "question": "测试 B 的字符基线和默认首尾方案各拿了多少联合得分？",
+      "expected": "b-score",
+      "required": [
+        "0.5548",
+        "0.5237"
+      ],
+      "correct": true,
+      "answer": "在测试 B 的 768 篇子集上，字符基线的联合得分为 0.5548，首尾检测配字符溯源为 0.5237。",
+      "citation": "b-score",
+      "verified": true,
+      "retrieved": [
+        "b-score"
+      ],
+      "prompt_tokens": 108
+    },
+    {
+      "turn": "9.1",
+      "question": "默认检测器训练时选了什么优化器？",
+      "expected": "",
+      "required": [],
+      "correct": true,
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "citation": "",
+      "verified": false,
+      "retrieved": [],
+      "prompt_tokens": 0
+    },
+    {
+      "turn": "10.1",
+      "question": "首尾检测器的隐藏层数是多少？",
+      "expected": "",
+      "required": [],
+      "correct": true,
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "citation": "",
+      "verified": false,
+      "retrieved": [],
+      "prompt_tokens": 0
+    },
+    {
+      "turn": "11.1",
+      "question": "训练默认检测器时，学习率设成了多少？",
+      "expected": "",
+      "required": [],
+      "correct": true,
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "citation": "",
+      "verified": false,
+      "retrieved": [],
+      "prompt_tokens": 0
+    },
+    {
+      "turn": "12.1",
+      "question": "默认检测器的权重文件大小是多少？",
+      "expected": "",
+      "required": [],
+      "correct": true,
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "citation": "",
+      "verified": false,
+      "retrieved": [],
+      "prompt_tokens": 0
+    }
+  ]
+}

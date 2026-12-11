@@ -28,13 +28,15 @@ python -m streamlit run app.py
 
 索引包括 5,120 份依据公开训练标注自动整理的中文案例文档和 19 份项目证据卡。案例保留原文及语言，中文答案取自类别、家族或协作方式字段。31 个项目自编评测问题上，单轮检索答对 15 个，加入案例编号、多轮作用范围和证据校验后答对 26 个。两种方案共用同一 Qwen 因果语言模型。[问答方法与评估](REPORT.md#中文证据问答) · [逐题结果](results/qa_evaluation.json)
 
-另一组 24 道自编问题在上轮检索优化后答对 20 道，本周复测答对 22 道。两版对 8 道资料不足的问题均正确拒答。[上轮结果与检索耗时](research/report.md) · [本周逐题记录](results/followups_challenge.json)
+12 月 11 日复测时，之前 24 道自编题中剩下的两题都已答对。问“来源项和分类项各乘什么系数”会引用联合评分公式，问“默认的检测器用什么模型”会引用模型配置。另设的 12 道单轮题覆盖不同问法、容易混淆的实验结果和证据卡缺少的参数，正确回答或拒答从 7/12 增至 12/12。[评分公式与默认模型的检索实测](REPORT.md#评分公式与默认模型的检索) · [24 道题逐题记录](results/fact_challenge.json)
 
 要看连续切换测试集的效果，在 **实验结果 → 跨测试集追问** 里选一组对话和轮次。例如先问测试 B 漏检了几篇，再切到测试 A，最后回到 B。页面并排列出更新前后的实际回答和证据编号，直接读取仓库中的运行记录。要复跑这组对话，先建好问答索引，在项目根目录执行下列命令。模型目录使用本机下载的 Qwen 权重。
 
 ```bash
 python research/evaluate.py --project . --questions qa/split_followups.json --index runs/qa-index --model-dir models/Qwen2.5-0.5B --out runs/split-followups.json
 ```
+
+复跑 12 道单轮题时，将上面命令的 `--questions` 换成 `qa/fact_attributes.json`，并将 `--out` 设为 `runs/fact-attributes.json`。两项实验共用已有索引。
 
 ## 四段采样能多识别多少协作文本
 

@@ -31,6 +31,35 @@ EXPERIMENT_ATTRIBUTES = (
     ("四段", "相邻差异"), ("误报", "误伤", "错报"), ("漏检", "漏掉"),
     ("联合得分", "联合成绩", "总分", "总成绩"), ("召回", "检出", "找出"), ("纯机器", "纯机写"),
 )
+SCORE_SUBJECT = re.compile(
+    r"联合(?:评分|评估|评测|得分|成绩)|(?:检测|分类).{0,12}(?:来源|溯源)"
+    r"|(?:来源|溯源).{0,12}(?:检测|分类)|(?:本项目|本实验|赛题).{0,8}(?:评分|总分|总成绩)"
+)
+WEIGHT_QUESTION = re.compile(r"权重|系数|比重|占比|比例|各占|几成|加权|各乘|怎么算|怎么计算|如何计算|公式")
+MODEL_NAME_QUESTION = re.compile(
+    r"(?:什么|哪一?[款种个]?)(?:开源|预训练|基础|大|语言)*(?:模型(?!权重)|基座|底座)"
+    r"|(?:模型|基座|底座)的?(?:名称|名字|叫|是什么|是哪)"
+)
+CONFIG_FIELDS = (
+    (r"学习率|learning rate", ("学习率", "learning rate")),
+    (r"优化器|优化算法|optimizer", ("优化器", "优化算法", "optimizer")),
+    (r"层数|多少层|几层|多少个隐藏层", ("隐藏层", "层数")),
+    (r"(?:权重|模型)文件.{0,6}(?:大小|多大)", ("文件大小", "权重大小", "文件体积")),
+)
+
+
+def requested_fact_fields(question):
+    """Each group lists equivalent ways a fact card can name one requested attribute."""
+    fields = [terms for pattern, terms in CONFIG_FIELDS if re.search(pattern, question, re.I)]
+    default_detector = ("默认" in question and "检测" in question) or "首尾" in question or "头尾" in question
+    if default_detector:
+        if MODEL_NAME_QUESTION.search(question):
+            fields.append(("冻结模型", "预训练模型", "模型名称", "基座模型", "底座模型", "基础模型"))
+        if fields:
+            fields.append(("默认检测器", "默认的检测器", "首尾检测", "首尾模型", "默认首尾", "默认检测模型"))
+    if SCORE_SUBJECT.search(question) and WEIGHT_QUESTION.search(question):
+        fields.append(("评分公式", "评分系数", "评分权重", "联合得分等于"))
+    return fields
 
 
 def scope_of(text):
@@ -153,11 +182,12 @@ def retrieve(index, question, history, notes, improved):
         if word in query:
             query += expanded
     kind = "case" if re.search(r"(找|举|搜索|检索).{0,5}(案例|原文|例子)", question) else "fact"
-    hits = index.ranked(query, True, kind=kind, scope=scope)
+    fields = requested_fact_fields(question) if kind == "fact" else ()
+    if fields:
+        query += " " + " ".join(terms[0] for terms in fields)
+    hits = index.ranked(query, True, kind=kind, scope=scope, required_fields=fields)
     if kind == "fact" and not scope and hits:
-        if re.search(r"权重|系数|怎么算|如何计算|怎么计算|计算公式", question):
-            hits = [h for h in hits if re.search(r"公式|权重|乘检测", h["title"] + h["answer"])]
-        elif re.search(r"错过|漏掉|错认|漏检", question) and re.search(r"影响|计分|错误|假阴性", question):
+        if re.search(r"错过|漏掉|错认|漏检", question) and re.search(r"影响|计分|错误|假阴性", question):
             hits = [h for h in hits if "假阴性" in h["answer"]]
         # Vectorization discards unseen terms. Count actual informative overlap too.
         subject = re.sub(r"是多少|是什么|有多少|请问|现在|怎么|如何|可以|是否|多少|什么|的|了|吗|呢", " ", query.lower())

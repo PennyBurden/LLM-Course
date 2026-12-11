@@ -23,6 +23,10 @@ class EvidenceQATest(unittest.TestCase):
             ("b", "fact", "B", "测试 B 字符基线联合得分", "测试 B 联合得分为 0.5548。", "local", "B 组结果。"),
             ("b-misses", "fact", "B", "测试 B 纯机器漏检篇数", "测试 B 漏检了 71 篇纯机器文本。", "local", "漏检记录。"),
             ("case-63", "case", "", "训练案例 63", "案例 63 的家族为 Google。", "local", "原文证据。"),
+            ("formula", "fact", "", "评分公式", "联合得分等于 0.6 乘检测分，加上 0.4 乘溯源分。", "local", "评分记录。"),
+            ("backbone", "fact", "", "默认检测器的基础模型", "默认检测器选用 MapleLM。", "local", "模型记录。"),
+            ("optimizer", "fact", "", "默认检测器的训练设置", "默认检测器的优化器为 SGD。", "local", "训练记录。"),
+            ("learning-rate", "fact", "", "四段模型的学习率", "四段模型的学习率为 0.003。", "local", "四段训练记录。"),
         ]
         with patch("qa.index.documents", return_value=iter(docs)):
             build("unused", folder)
@@ -112,3 +116,29 @@ class EvidenceQATest(unittest.TestCase):
         self.assertEqual(metrics["citation_micro_f1"], 0.5)
         self.assertEqual(metrics["unsupported_per_answer"], 0.5)
         self.assertEqual(metrics["answer_accuracy"], 1 / 3)
+
+    def test_fact_fields_select_evidence_and_use_the_values_in_the_index(self):
+        for question, citation, fact in [
+            ("联合评估中分类和来源各乘什么系数？", "formula", "0.6"),
+            ("默认的检测器用什么模型？", "backbone", "MapleLM"),
+            ("默认检测器用什么优化器？", "optimizer", "SGD"),
+        ]:
+            with self.subTest(question=question):
+                row = answer(self.index, QuoteFirst(), question)
+                self.assertEqual(row["citation"], citation)
+                self.assertIn(fact, row["answer"])
+                self.assertTrue(row["verified"])
+        # A relevant field can occur below the original top-k cutoff.
+        ranked = self.index.ranked("默认检测器的基础模型", True, kind="fact", limit=1)
+        self.assertEqual(ranked[0]["id"], "backbone")
+        filtered = self.index.ranked("默认检测器的基础模型", True, kind="fact", limit=1,
+                                     required_fields=(("优化器",),))
+        self.assertEqual(filtered[0]["id"], "optimizer")
+
+    def test_configuration_fields_require_one_matching_source_and_respect_notes(self):
+        for question in ("默认检测器的学习率是多少？", "默认检测器的优化器和学习率是什么？"):
+            row = answer(self.index, QuoteFirst(), question)
+            self.assertEqual((row["answer"], row["citation"], row["prompt_tokens"]), (REFUSAL, "", 0))
+        notes = "默认检测器的学习率为 0.025。"
+        row = answer(self.index, QuoteFirst(), "补充材料里默认检测器的学习率是多少？", notes=notes)
+        self.assertEqual((row["answer"], row["citation"]), (notes, f"note-0-{len(notes)}"))

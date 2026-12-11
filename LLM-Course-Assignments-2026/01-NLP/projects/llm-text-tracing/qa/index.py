@@ -133,7 +133,9 @@ class EvidenceIndex:
         doc = self.docs.get(key)
         return dict(doc, body=self.first[key], score=1.0) if doc else None
 
-    def ranked(self, query, improved, kind=None, scope=None, limit=5):
+    def ranked(self, query, improved, kind=None, scope=None, limit=5, *, required_fields=()):
+        """Apply all requested fields before the top-k cutoff. Terms within a field are aliases."""
+        required_fields = tuple(tuple(term.casefold() for term in group) for group in required_fields)
         q = self.vectorizer.transform([clean(query)])
         content, titles = (self.fact_content, self.fact_titles) if kind == "fact" else (self.content, self.titles)
         scores = (content @ q.T).toarray().ravel()
@@ -148,6 +150,10 @@ class EvidenceIndex:
             doc = self.docs[key]
             if key in seen or (kind and doc["kind"] != kind) or (scope and doc["scope"] != scope):
                 continue
+            if required_fields:
+                evidence = (doc["title"] + " " + doc["answer"]).casefold()
+                if not all(any(term in evidence for term in group) for group in required_fields):
+                    continue
             hits.append(dict(doc, score=float(scores[idx]), body=part["body"]))
             seen.add(key)
             if len(hits) == limit:

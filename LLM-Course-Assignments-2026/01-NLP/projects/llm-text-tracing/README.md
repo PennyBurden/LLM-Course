@@ -4,6 +4,10 @@
 
 ## 实验结果
 
+试着问“样本 63、630 和 93 分别标注了哪个家族？”系统会给 63 和 93 分别附上 Google 和 Moonshot 的标注出处，并说明当前案例库未收录 630。在 **实验结果 → 多样本核对** 中可以切换 16 道题，查看两版回答和每个编号的引用。这个页面直接读取归档记录，安装基础依赖后就能打开。[多样本实验与评分方法](REPORT.md#一次核对多个样本)
+
+![多样本核对页面。更新前只回答样本 63，更新后还标出未收录的 630 并列出 93 的家族和引用。](results/case_lists_demo.png)
+
 | 实验问题 | 实际运行 | 发现 |
 |---|---|---|
 | 只问“那测试 A 呢？”，系统记得上一轮问的是哪个指标吗？ | 用同一模型回放 6 组自编对话，共 18 轮 | 答对轮数从 11 增至 18。缺少对应证据或提问背景的 6 轮中，正确拒答从 1 次增至 6 次。[跨测试集追问](REPORT.md#跨测试集追问) |
@@ -24,6 +28,8 @@ python -m streamlit run app.py
 
 在首页选择 **进入溯源证据问答**。先问「测试 A 的字符基线与首尾方案总分是多少？」，再问「那换成 B 呢？」。两次回答引用不同的实验资料。也可问「样本 63 在数据集里标成哪种写作？」，再追问「那它是哪个模型厂商的？」。页面会显示对应案例的编号、原文片段及资料链接。
 
+也可以一次输入「对比样本 50、63 和 340 的写作方式」，再问「那第二个样本呢？」。列表按首次出现的顺序去重，未收录的编号保留原位置。命令行的多样本结果在 `cases` 数组中逐项给出 `id`、`citation`、`verified`、`missing` 和原文片段。单条回答的引用仍在顶层 `citation` 字段。
+
 ![先询问测试 A，再追问测试 B，网页给出各自的得分和原始证据链接](results/qa_demo.png)
 
 索引包括 5,120 份依据公开训练标注自动整理的中文案例文档和 19 份项目证据卡。案例保留原文及语言，中文答案取自类别、家族或协作方式字段。31 个项目自编评测问题上，单轮检索答对 15 个，加入案例编号、多轮作用范围和证据校验后答对 26 个。两种方案共用同一 Qwen 因果语言模型。[问答方法与评估](REPORT.md#中文证据问答) · [逐题结果](results/qa_evaluation.json)
@@ -37,6 +43,13 @@ python research/evaluate.py --project . --questions qa/split_followups.json --in
 ```
 
 复跑 12 道单轮题时，将上面命令的 `--questions` 换成 `qa/fact_attributes.json`，并将 `--out` 设为 `runs/fact-attributes.json`。两项实验共用已有索引。
+
+多样本实验另需官方训练包核对公开标注。下列命令会回放 16 道题，并将索引内的 5,120 个编号两两配对检查检索顺序，结果写入 `runs/case-lists.json`。给 `--project` 指定 [12 月 11 日版本](https://github.com/PennyBurden/LLM-Course/tree/ab766c6f06b7fc1e621612b8858fd776b1989a70/LLM-Course-Assignments-2026/01-NLP/projects/llm-text-tracing)在本机的项目目录，可用同一题集和索引复测旧版。
+
+```bash
+python rag_qa.py ask "样本 63、630 和 93 分别标注了哪个家族？"
+python research/evaluate_cases.py --project . --data data/dataset.zip --index runs/qa-index --out runs/case-lists.json
+```
 
 ## 四段采样能多识别多少协作文本
 

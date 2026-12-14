@@ -9,8 +9,8 @@ from rag_qa import DEFAULT_INDEX
 
 st.set_page_config(page_title="溯源证据问答", page_icon="📖")
 st.title("溯源证据问答")
-st.write("可以查询公开案例的标注，比较测试 A、B 的实验结果，或继续追问上一条证据。")
-st.page_link("pages/2_实验结果.py", label="查看实验结果与跨测试集追问实录")
+st.write("可同时查询多个样本的公开标注，也可询问检测方法和实验得分。")
+st.page_link("pages/2_实验结果.py", label="查看多样本核对与其他实验结果")
 path = Path(os.environ.get("TRACE_QA_INDEX", DEFAULT_INDEX))
 if not (path / "manifest.json").is_file():
     st.info("先在项目根目录运行 python rag_qa.py build --data data/dataset.zip，然后刷新页面。")
@@ -32,13 +32,17 @@ def show(row):
     with st.chat_message("user"):
         st.text(row["question"])
     with st.chat_message("assistant"):
-        st.text(row["answer"])
-        if row["verified"]:
-            with st.expander(f"已核对引用 · {row['title']}", expanded=True):
-                st.caption(f"证据编号　{row['citation']}")
-                st.text(row["excerpt"])
-                if row["url"]:
-                    st.link_button("打开原始资料", row["url"])
+        for item in row.get("cases", [row]):
+            if item.get("missing"):
+                st.info(item["answer"])
+                continue
+            st.text(item["answer"])
+            if item["verified"]:
+                with st.expander(f"已核对引用 · {item['title']}", expanded="cases" not in row):
+                    st.caption(f"证据编号　{item['citation']}")
+                    st.text(item["excerpt"])
+                    if item["url"]:
+                        st.link_button("打开原始资料", item["url"])
 
 
 turns = st.session_state.setdefault("qa_turns", [])
@@ -49,7 +53,7 @@ if turns and st.button("清空本次对话"):
     turns.clear()
 for turn in turns:
     show(turn)
-question = st.chat_input("例如：测试 A 上字符基线和首尾方案的联合得分是多少？")
+question = st.chat_input("试着问「样本 50、63 和 340 的写作方式有什么区别？」")
 if question:
     try:
         with st.spinner("正在检索证据并核对引用"):

@@ -4,8 +4,18 @@ import re
 from .index import clean
 
 REFUSAL = "现有资料没有足够证据回答这个问题。"
-CASE = re.compile(r"(?:案例|样本|编号|记录|case|id)\s*[-#：:]?\s*(\d+)", re.I)
-REVERSE_CASE = re.compile(r"第?\s*(\d+)\s*号(?:案例|样本|记录)")
+CASE = re.compile(
+    r"(?:案例|样本|编号|记录|(?<![a-z])(?:case|id))\s*[-#:]?\s*(\d+)"
+    r"|(?:第\s*)?(\d+)\s*号(?:案例|样本|记录)", re.I
+)
+NEXT_CASE = re.compile(
+    r"\s*(?:、|,|和|与|以及|及|跟|/)\s*#?\s*(\d+)"
+    r"(?!\d|\.\d|\s*(?:%|年|月|天|篇|条|个|字|类|次|分之|token))", re.I
+)
+CASE_POSITION = re.compile(
+    r"^(?:那(?:么)?|请问|再看)?\s*(?:第\s*(\d+|[一二三四五六七八九十])|最后一)\s*(?:个|条|篇|份)"
+    r"(?=\s*(?:样本|案例|记录|文本|的|呢|是|属于|来自|[?。]|$))"
+)
 SPLIT_NAME = r"(?:测试|评测|测评)(?:子集|集)?"
 SPLIT = re.compile(rf"(?:{SPLIT_NAME}|换成|那么|那|改看|换到|在)\s*([AB])(?=[^a-z]|$)", re.I)
 FOLLOW = re.compile(r"^(那|那么|它|这条|这个|上面|刚才|再问|其中|换成|还有|这个数|如果换)")
@@ -23,7 +33,10 @@ NOTE_ID_QUERY = re.compile(
     rf"([^,;!?。]+)的([\w-]*{ID_FIELD})(?:是|为)?(?:什么|多少|哪一个|哪个)[呢吗]?[?。]?"
 )
 NOTE_ID_ASSIGNMENT = re.compile(rf"(.+?{ID_FIELD})\s*(?:[是为]\s*:?|[:=])\s*([^\s:。!?;,=][^:。!?;,=]*)")
-UNRECORDED = re.compile(r"真实姓名|作者姓名|学号|身份证|手机号|家庭住址|精确版本|具体版本号|排行榜|榜单|全量.{0,8}(得分|分数|准确率)|训练.{0,6}(费用|花费|电费)")
+UNRECORDED = re.compile(
+    r"真实姓名|作者姓名|学号|身份证|手机号|家庭住址|精确版本|具体版本号|排行榜|榜单"
+    r"|全量.{0,8}(得分|分数|准确率)|训练.{0,6}(费用|花费)|电费|经费|成本|千瓦时|耗电|人民币|采集日期|采集时间"
+)
 ALIASES = {"总分": " 联合得分", "总成绩": " 联合得分", "分数": " 得分", "误伤": " 误报",
            "误判成协作": " 误报", "找出": " 检出", "占比": " 权重", "头尾": " 首尾",
            "验证集": " 验证子集", "模型厂商": " 家族", "多少种": " 清单", "窗口": " 采样"}
@@ -46,6 +59,17 @@ CONFIG_FIELDS = (
     (r"层数|多少层|几层|多少个隐藏层", ("隐藏层", "层数")),
     (r"(?:权重|模型)文件.{0,6}(?:大小|多大)", ("文件大小", "权重大小", "文件体积")),
 )
+
+
+def case_numbers(question):
+    """Read explicit IDs and adjacent list items, keeping the first mention of each."""
+    text = clean(question)
+    numbers = []
+    for match in CASE.finditer(text):
+        numbers.append(int(match[1] or match[2]))
+        while match := NEXT_CASE.match(text, match.end()):
+            numbers.append(int(match[1]))
+    return list(dict.fromkeys(numbers))
 
 
 def requested_fact_fields(question):
@@ -87,7 +111,7 @@ def experiment_subject(index, history):
             source = index.lookup(citation)
             if source and source["kind"] == "fact" and source["scope"] in SPLIT_LABELS:
                 return EXPLICIT_SPLIT.sub(" ", question), EXPLICIT_SPLIT.sub(" ", source["title"])
-        elif (scope_of(question) and not (CASE.search(question) or REVERSE_CASE.search(question))
+        elif (scope_of(question) and not CASE.search(clean(question))
               and any(term in question for group in EXPERIMENT_ATTRIBUTES for term in group)):
             # A missing result in one split does not rule out the same metric in another.
             return EXPLICIT_SPLIT.sub(" ", question), ""
@@ -134,11 +158,11 @@ def note_hits(question, text, record_keys=()):
     return sorted(hits, key=lambda h: -h["score"])[:5]
 
 
-def retrieve(index, question, history, notes, improved):
+def retrieve(index, question, history, notes, improved, *, numbers=None):
     if not improved:
         return index.ranked(question, False)
     previous = history[-1] if history else {}
-    case, scope = CASE.search(question) or REVERSE_CASE.search(question), scope_of(question)
+    scope = scope_of(question)
     follow = bool(previous and FOLLOW.search(question))
     target = switch_scope(question)
     context = ""
@@ -159,15 +183,24 @@ def retrieve(index, question, history, notes, improved):
             return local
     if UNRECORDED.search(question):
         return []
-    # These fields are absent from the case annotations and experiment records.
-    # Supplied notes can still answer them through the evidence path above.
-    if re.search(r"电费|经费|成本|千瓦时|耗电|人民币|采集日期|采集时间", question):
-        return []
-    key = "case-" + str(int(case.group(1))) if case else ""
-    if not key and follow and not scope and previous.get("citation", "").startswith("case-"):
-        key = previous["citation"]
-    if key:
-        hit = index.lookup(key)
+    if numbers is None:
+        numbers = case_numbers(question)
+    if numbers:
+        return [hit for number in numbers if (hit := index.lookup(f"case-{number}"))]
+    if not scope and previous.get("cases"):
+        cases = previous["cases"]
+        position = CASE_POSITION.match(clean(question))
+        if position:
+            label = position[1] or str(len(cases))
+            n = int(label) if label.isdigit() else "一二三四五六七八九十".index(label) + 1
+            if not 1 <= n <= len(cases):
+                return []
+            hit = index.lookup(f"case-{cases[n - 1]['id']}")
+            return [hit] if hit else []
+        if re.search(r"^(?:那(?:么)?)?(?:它|这条|这个样本|该样本)", question):
+            return []
+    if follow and not scope and previous.get("citation", "").startswith("case-"):
+        hit = index.lookup(previous["citation"])
         return [hit] if hit else []
     query = question + context
     if follow:
@@ -202,17 +235,14 @@ def retrieve(index, question, history, notes, improved):
     return hits if hits and hits[0]["score"] >= 0.095 else []
 
 
-def answer(index, generator, question, history=(), notes="", improved=True):
-    if not question.strip():
-        raise ValueError("请输入问题")
-    hits = retrieve(index, question, history, notes, improved)
+def quote_one(index, generator, question, history, notes, hits):
     result = {"question": question, "answer": REFUSAL, "citation": "", "title": "", "url": "",
               "excerpt": "", "prompt_tokens": 0, "retrieved": [p["id"] for p in hits], "verified": False}
     if not hits:
         return result
     passages = hits[:3]
     sources = "\n".join(f"〔{p['id']}〕{p['title']}。{p['answer']}" for p in passages)
-    dialogue = "\n".join("用户：" + t["question"] + "\n回答：" + t["answer"] for t in history[-4:]) if improved else ""
+    dialogue = "\n".join("用户：" + t["question"] + "\n回答：" + t["answer"] for t in history[-4:])
     prompt = ("以下是有关生成文本检测与溯源的资料。请摘录回答问题的原句。\n"
               + ("补充材料全文：\n" + notes + "\n" if notes else "")
               + "备选证据：\n" + sources + "\n" + dialogue + "\n问题：" + question + "\n答：")
@@ -229,3 +259,32 @@ def answer(index, generator, question, history=(), notes="", improved=True):
         result.update(answer=quote, citation=hit["id"], title=hit["title"], url=hit["url"],
                       excerpt=hit["body"], verified=True)
     return result
+
+
+def answer(index, generator, question, history=(), notes="", improved=True):
+    if not question.strip():
+        raise ValueError("请输入问题")
+    numbers = case_numbers(question) if improved else []
+    hits = retrieve(index, question, history, notes, improved, numbers=numbers)
+    if len(numbers) < 2 or UNRECORDED.search(question) or (hits and hits[0]["kind"] != "case"):
+        return quote_one(index, generator, question, history if improved else (), notes, hits)
+
+    # Verify each record separately so one missing or mismatched quote cannot hide the others.
+    sources = {hit["id"]: hit for hit in hits}
+    cases = []
+    for number in numbers:
+        source = sources.get(f"case-{number}")
+        prompt = f"{question}\n本次只核对样本 {number}。"
+        item = quote_one(index, generator, prompt, history, notes, [source] if source else [])
+        if not source:
+            item["answer"] = f"样本 {number} 未收录在当前案例库中。"
+        elif not item["verified"]:
+            item["answer"] = f"样本 {number} 的引用未通过核对。"
+        cases.append({"id": number, "missing": source is None, "answer": item["answer"],
+                      "citation": item["citation"], "verified": item["verified"], "url": item["url"],
+                      "title": item["title"], "excerpt": item["excerpt"], "prompt_tokens": item["prompt_tokens"]})
+
+    return {"question": question, "answer": "\n".join(item["answer"] for item in cases),
+            "cases": cases, "citation": "", "title": "", "url": "", "excerpt": "",
+            "verified": all(item["verified"] for item in cases), "retrieved": list(sources),
+            "prompt_tokens": sum(item["prompt_tokens"] for item in cases)}

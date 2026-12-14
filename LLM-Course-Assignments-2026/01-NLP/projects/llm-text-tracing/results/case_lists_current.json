@@ -1,0 +1,483 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B",
+  "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "questions_sha256": "e47e7a8076ee9c3cf1ba647313e50c2022254d340c41a8679c42c37b61365674",
+  "index": {
+    "case_documents": 5120,
+    "fact_documents": 19,
+    "unique_documents": 5139,
+    "chunks": 21160,
+    "vector_dimensions": 36073,
+    "case_ids_sha256": "b20464d52990259fbc54aa2d8ba8bb4dc304c9cd7aba382d79429007b3b62e11",
+    "case_originals_with_24_han_in_first_500": 0,
+    "chunk_characters": 480,
+    "overlap_characters": 60
+  },
+  "metrics": {
+    "questions": 16,
+    "complete": 16,
+    "indexed": 32,
+    "correct_citations": 32,
+    "absent": 5,
+    "identified_absent": 5
+  },
+  "retrieval_only": {
+    "pairs": 2560,
+    "complete_in_order": 2560,
+    "requested": 5120,
+    "found": 5120
+  },
+  "labels": {
+    "50": [
+      "纯人类撰写",
+      "未标注机器家族"
+    ],
+    "63": [
+      "纯机器生成",
+      "Google"
+    ],
+    "340": [
+      "人机协作",
+      "未标注机器家族",
+      "机器修改人工文本"
+    ],
+    "93": [
+      "纯机器生成",
+      "Moonshot"
+    ],
+    "34040": [
+      "纯机器生成",
+      "Alibaba"
+    ],
+    "314": [
+      "人机协作",
+      "未标注机器家族",
+      "机器续写人类短前缀"
+    ],
+    "241": [
+      "人机协作",
+      "未标注机器家族",
+      "机器续写人类长前缀"
+    ],
+    "98508": [
+      "人机协作",
+      "未标注机器家族",
+      "机器续写人类长前缀"
+    ],
+    "98786": [
+      "人机协作",
+      "未标注机器家族",
+      "机器续写人类短前缀"
+    ],
+    "98763": [
+      "人机协作",
+      "未标注机器家族",
+      "人机混合写作"
+    ],
+    "98664": [
+      "人机协作",
+      "未标注机器家族",
+      "机器修改人工文本"
+    ],
+    "98678": [
+      "纯机器生成",
+      "Google"
+    ],
+    "98693": [
+      "纯机器生成",
+      "Anthropic"
+    ],
+    "98134": [
+      "纯机器生成",
+      "xAI"
+    ],
+    "98632": [
+      "纯机器生成",
+      "ByteDance"
+    ],
+    "98295": [
+      "纯机器生成",
+      "DeepSeek"
+    ],
+    "351": [
+      "纯机器生成",
+      "Alibaba"
+    ],
+    "95": [
+      "纯机器生成",
+      "OpenAI"
+    ],
+    "104": [
+      "纯机器生成",
+      "OpenAI"
+    ]
+  },
+  "trials": [
+    {
+      "question": "请对比样本 50、63 和 340 的写作方式。",
+      "ids": [
+        50,
+        63,
+        340
+      ],
+      "answer": "训练案例 50 的公开标注为纯人类撰写。未标注机器家族。\n训练案例 63 的公开标注为纯机器生成。生成模型家族为 Google。\n训练案例 340 的公开标注为人机协作。协作方式为机器修改人工文本，未标注机器家族。",
+      "items": [
+        {
+          "id": 50,
+          "citation": "case-50",
+          "correct": true
+        },
+        {
+          "id": 63,
+          "citation": "case-63",
+          "correct": true
+        },
+        {
+          "id": 340,
+          "citation": "case-340",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "样本 63 和 93 分别来自哪个模型家族？",
+      "ids": [
+        63,
+        93
+      ],
+      "answer": "训练案例 63 的公开标注为纯机器生成。生成模型家族为 Google。\n训练案例 93 的公开标注为纯机器生成。生成模型家族为 Moonshot。",
+      "items": [
+        {
+          "id": 63,
+          "citation": "case-63",
+          "correct": true
+        },
+        {
+          "id": 93,
+          "citation": "case-93",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "请按顺序查一下案例 93 与案例 63 的模型来源。",
+      "ids": [
+        93,
+        63
+      ],
+      "answer": "训练案例 93 的公开标注为纯机器生成。生成模型家族为 Moonshot。\n训练案例 63 的公开标注为纯机器生成。生成模型家族为 Google。",
+      "items": [
+        {
+          "id": 93,
+          "citation": "case-93",
+          "correct": true
+        },
+        {
+          "id": 63,
+          "citation": "case-63",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "样本 340 和 34040 分别是怎样标注的？",
+      "ids": [
+        340,
+        34040
+      ],
+      "answer": "训练案例 340 的公开标注为人机协作。协作方式为机器修改人工文本，未标注机器家族。\n训练案例 34040 的公开标注为纯机器生成。生成模型家族为 Alibaba。",
+      "items": [
+        {
+          "id": 340,
+          "citation": "case-340",
+          "correct": true
+        },
+        {
+          "id": 34040,
+          "citation": "case-34040",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "第 314 号样本与第 241 号样本分别采用哪种协作方式？",
+      "ids": [
+        314,
+        241
+      ],
+      "answer": "训练案例 314 的公开标注为人机协作。协作方式为机器续写人类短前缀，未标注机器家族。\n训练案例 241 的公开标注为人机协作。协作方式为机器续写人类长前缀，未标注机器家族。",
+      "items": [
+        {
+          "id": 314,
+          "citation": "case-314",
+          "correct": true
+        },
+        {
+          "id": 241,
+          "citation": "case-241",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "核对 ID: 98508、98786、98763 和 98664 的协作标注。",
+      "ids": [
+        98508,
+        98786,
+        98763,
+        98664
+      ],
+      "answer": "训练案例 98508 的公开标注为人机协作。协作方式为机器续写人类长前缀，未标注机器家族。\n训练案例 98786 的公开标注为人机协作。协作方式为机器续写人类短前缀，未标注机器家族。\n训练案例 98763 的公开标注为人机协作。协作方式为人机混合写作，未标注机器家族。\n训练案例 98664 的公开标注为人机协作。协作方式为机器修改人工文本，未标注机器家族。",
+      "items": [
+        {
+          "id": 98508,
+          "citation": "case-98508",
+          "correct": true
+        },
+        {
+          "id": 98786,
+          "citation": "case-98786",
+          "correct": true
+        },
+        {
+          "id": 98763,
+          "citation": "case-98763",
+          "correct": true
+        },
+        {
+          "id": 98664,
+          "citation": "case-98664",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "请列出样本 98678，98693，98134 的生成模型家族。",
+      "ids": [
+        98678,
+        98693,
+        98134
+      ],
+      "answer": "训练案例 98678 的公开标注为纯机器生成。生成模型家族为 Google。\n训练案例 98693 的公开标注为纯机器生成。生成模型家族为 Anthropic。\n训练案例 98134 的公开标注为纯机器生成。生成模型家族为 xAI。",
+      "items": [
+        {
+          "id": 98678,
+          "citation": "case-98678",
+          "correct": true
+        },
+        {
+          "id": 98693,
+          "citation": "case-98693",
+          "correct": true
+        },
+        {
+          "id": 98134,
+          "citation": "case-98134",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "编号 98632、98295 以及 351 的公开来源是什么？",
+      "ids": [
+        98632,
+        98295,
+        351
+      ],
+      "answer": "训练案例 98632 的公开标注为纯机器生成。生成模型家族为 ByteDance。\n训练案例 98295 的公开标注为纯机器生成。生成模型家族为 DeepSeek。\n训练案例 351 的公开标注为纯机器生成。生成模型家族为 Alibaba。",
+      "items": [
+        {
+          "id": 98632,
+          "citation": "case-98632",
+          "correct": true
+        },
+        {
+          "id": 98295,
+          "citation": "case-98295",
+          "correct": true
+        },
+        {
+          "id": 351,
+          "citation": "case-351",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "对照样本 ００６３ 和样本 ９３ 的公开标注。",
+      "ids": [
+        63,
+        93
+      ],
+      "answer": "训练案例 63 的公开标注为纯机器生成。生成模型家族为 Google。\n训练案例 93 的公开标注为纯机器生成。生成模型家族为 Moonshot。",
+      "items": [
+        {
+          "id": 63,
+          "citation": "case-63",
+          "correct": true
+        },
+        {
+          "id": 93,
+          "citation": "case-93",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "请查样本 63、63、95 和 104 的机器家族。",
+      "ids": [
+        63,
+        95,
+        104
+      ],
+      "answer": "训练案例 63 的公开标注为纯机器生成。生成模型家族为 Google。\n训练案例 95 的公开标注为纯机器生成。生成模型家族为 OpenAI。\n训练案例 104 的公开标注为纯机器生成。生成模型家族为 OpenAI。",
+      "items": [
+        {
+          "id": 63,
+          "citation": "case-63",
+          "correct": true
+        },
+        {
+          "id": 95,
+          "citation": "case-95",
+          "correct": true
+        },
+        {
+          "id": 104,
+          "citation": "case-104",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "案例 999999 和案例 63 各是什么标注？",
+      "ids": [
+        999999,
+        63
+      ],
+      "answer": "样本 999999 未收录在当前案例库中。\n训练案例 63 的公开标注为纯机器生成。生成模型家族为 Google。",
+      "items": [
+        {
+          "id": 999999,
+          "citation": "",
+          "correct": true
+        },
+        {
+          "id": 63,
+          "citation": "case-63",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "样本 63、630 和 93 分别标注了哪个家族？",
+      "ids": [
+        63,
+        630,
+        93
+      ],
+      "answer": "训练案例 63 的公开标注为纯机器生成。生成模型家族为 Google。\n样本 630 未收录在当前案例库中。\n训练案例 93 的公开标注为纯机器生成。生成模型家族为 Moonshot。",
+      "items": [
+        {
+          "id": 63,
+          "citation": "case-63",
+          "correct": true
+        },
+        {
+          "id": 630,
+          "citation": "",
+          "correct": true
+        },
+        {
+          "id": 93,
+          "citation": "case-93",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "帮我核对样本 50 和 98800 的公开标注。",
+      "ids": [
+        50,
+        98800
+      ],
+      "answer": "训练案例 50 的公开标注为纯人类撰写。未标注机器家族。\n样本 98800 未收录在当前案例库中。",
+      "items": [
+        {
+          "id": 50,
+          "citation": "case-50",
+          "correct": true
+        },
+        {
+          "id": 98800,
+          "citation": "",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "样本 98800 和 999999 在案例库中有什么标注？",
+      "ids": [
+        98800,
+        999999
+      ],
+      "answer": "样本 98800 未收录在当前案例库中。\n样本 999999 未收录在当前案例库中。",
+      "items": [
+        {
+          "id": 98800,
+          "citation": "",
+          "correct": true
+        },
+        {
+          "id": 999999,
+          "citation": "",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "样本 93 来自哪个模型家族？",
+      "ids": [
+        93
+      ],
+      "answer": "训练案例 93 的公开标注为纯机器生成。生成模型家族为 Moonshot。",
+      "items": [
+        {
+          "id": 93,
+          "citation": "case-93",
+          "correct": true
+        }
+      ],
+      "complete": true
+    },
+    {
+      "question": "第 340 号样本的协作方式是什么？",
+      "ids": [
+        340
+      ],
+      "answer": "训练案例 340 的公开标注为人机协作。协作方式为机器修改人工文本，未标注机器家族。",
+      "items": [
+        {
+          "id": 340,
+          "citation": "case-340",
+          "correct": true
+        }
+      ],
+      "complete": true
+    }
+  ]
+}

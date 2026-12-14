@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from qa.engine import REFUSAL, answer, note_hits, retrieve
+from qa.engine import REFUSAL, answer, case_numbers, note_hits, retrieve
 from qa.index import EvidenceIndex, build
 from rag_eval import measure
 
@@ -23,6 +23,7 @@ class EvidenceQATest(unittest.TestCase):
             ("b", "fact", "B", "测试 B 字符基线联合得分", "测试 B 联合得分为 0.5548。", "local", "B 组结果。"),
             ("b-misses", "fact", "B", "测试 B 纯机器漏检篇数", "测试 B 漏检了 71 篇纯机器文本。", "local", "漏检记录。"),
             ("case-63", "case", "", "训练案例 63", "案例 63 的家族为 Google。", "local", "原文证据。"),
+            ("case-630", "case", "", "训练案例 630", "案例 630 的家族为 Moonshot。", "source-630", "第二段原文。"),
             ("formula", "fact", "", "评分公式", "联合得分等于 0.6 乘检测分，加上 0.4 乘溯源分。", "local", "评分记录。"),
             ("backbone", "fact", "", "默认检测器的基础模型", "默认检测器选用 MapleLM。", "local", "模型记录。"),
             ("optimizer", "fact", "", "默认检测器的训练设置", "默认检测器的优化器为 SGD。", "local", "训练记录。"),
@@ -41,6 +42,44 @@ class EvidenceQATest(unittest.TestCase):
         self.assertTrue(row["verified"])
         self.assertEqual(answer(self.index, QuoteFirst(), "那它是哪一家的？", [row])["citation"], "case-63")
         self.assertEqual(answer(self.index, QuoteFirst(), "案例999的家族？", [row])["answer"], REFUSAL)
+
+    def test_case_lists_keep_mention_order_and_ignore_unrelated_numbers(self):
+        self.assertEqual(case_numbers("第 630 号样本和 ID:００６３、72、630 与 #4"), [630, 63, 72, 4])
+        self.assertEqual(case_numbers("样本63，2026 年采集的吗？"), [63])
+        self.assertEqual(case_numbers("样本 63 和 93% 的文本有什么区别？"), [63])
+        self.assertEqual(case_numbers("四段采样共 64 个 token，头尾各取 16 个吗？"), [])
+
+    def test_multiple_cases_preserve_missing_slots_and_followup_positions(self):
+        generator = QuoteFirst()
+        row = answer(self.index, generator, "样本 999、630、63 和 630 各是哪家？")
+        items = row["cases"]
+        self.assertEqual([item["id"] for item in items], [999, 630, 63])
+        self.assertEqual([item["citation"] for item in items], ["", "case-630", "case-63"])
+        self.assertTrue(items[0]["missing"])
+        self.assertIn("999", items[0]["answer"])
+        self.assertEqual(items[0]["prompt_tokens"], 0)
+        self.assertEqual((items[1]["url"], items[1]["excerpt"]), ("source-630", "第二段原文。"))
+        self.assertEqual(row["retrieved"], ["case-630", "case-63"])
+        self.assertEqual(answer(self.index, generator, "那第二个呢？", [row])["citation"], "case-630")
+        self.assertEqual(answer(self.index, generator, "最后一条的家族呢？", [row])["citation"], "case-63")
+        for question in ("第一个呢？", "第 4 个呢？", "那它呢？"):
+            self.assertEqual(answer(self.index, generator, question, [row])["answer"], REFUSAL)
+        self.assertEqual(answer(self.index, generator, "样本 63 和 630 的作者姓名？")["answer"], REFUSAL)
+        self.assertEqual(answer(self.index, generator, "样本 63、630 的标注", improved=False).get("cases"), None)
+
+    def test_a_mismatched_quote_only_invalidates_its_own_case(self):
+        generator = QuoteFirst()
+        wrong = self.index.lookup("case-63")["answer"]
+        with patch.object(generator, "choose", return_value=(0, wrong, 14)):
+            result = answer(self.index, generator, "案例 63 与 630 的标注？")
+        first, second = result["cases"]
+        self.assertEqual(first["citation"], "case-63")
+        self.assertFalse(second["verified"])
+        self.assertFalse(second["missing"])
+        self.assertEqual((second["citation"], second["excerpt"], second["url"]), ("", "", ""))
+        self.assertNotIn("Google", second["answer"])
+        self.assertFalse(result["verified"])
+        self.assertEqual(result["prompt_tokens"], 28)
 
     def test_followup_overrides_previous_split(self):
         row = answer(self.index, QuoteFirst(), "测试 A 的联合得分？")

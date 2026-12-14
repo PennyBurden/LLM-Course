@@ -11,13 +11,50 @@ RESULTS = ROOT / "results"
 POSITIONS = {"front": "前部", "middle": "中部", "end": "后部", "absent": "移除证据"}
 st.set_page_config(page_title="检测与溯源实验结果", page_icon="📊")
 st.title("实验结果")
-review_tab, training_tab, context_tab, dialogue_tab = st.tabs(
-    ["低置信度复核", "训练样本量", "长文证据定位", "跨测试集追问"]
+cases_tab, review_tab, training_tab, context_tab, dialogue_tab = st.tabs(
+    ["多样本核对", "低置信度复核", "训练样本量", "长文证据定位", "跨测试集追问"]
 )
 
 
 def percent(part, whole):
     return f"{part / whole:.1%}" if whole else "—"
+
+
+def case_references(trial):
+    references = {}
+    for item in trial["items"]:
+        label = item["citation"] or "未收录"
+        references[item["id"]] = label if item["correct"] else "核对失败"
+    return references
+
+
+with cases_tab:
+    st.subheader("一次问多个样本，回答会漏掉谁？")
+    before = json.loads((RESULTS / "case_lists_previous.json").read_text(encoding="utf-8"))
+    after = json.loads((RESULTS / "case_lists_current.json").read_text(encoding="utf-8"))
+    old, new = before["metrics"], after["metrics"]
+    st.write(f"同一批 {new['questions']} 道自编题，按提问顺序逐个核对编号、公开标注和引用。每题中重复的编号只计一次。")
+    left, middle, right = st.columns(3)
+    left.metric(f"正确引用（共 {new['indexed']} 次）", f"{old['correct_citations']} → {new['correct_citations']}")
+    middle.metric(f"标明未收录（共 {new['absent']} 次）", f"{old['identified_absent']} → {new['identified_absent']}")
+    right.metric(f"完整作答（共 {new['questions']} 题）", f"{old['complete']} → {new['complete']}")
+    old_trials = {trial["question"]: trial for trial in before["trials"]}
+    current_trials = {trial["question"]: trial for trial in after["trials"]}
+    question = st.selectbox("选择核对问题", list(current_trials))
+    former, latest = old_trials[question], current_trials[question]
+    former_refs, latest_refs = case_references(former), case_references(latest)
+    comparison = []
+    for number in latest["ids"]:
+        facts = after["labels"].get(str(number), ["未收录", "—"])
+        comparison.append({"样本": str(number), "公开标注": facts[0], "家族或协作方式": facts[-1],
+                           "更新前": former_refs.get(number, "未列出"), "更新后": latest_refs.get(number, "未列出")})
+    st.table(pd.DataFrame(comparison).set_index("样本"))
+    st.caption("“未列出”表示回答漏掉了该编号。“未收录”表示当前 5,120 份案例中查不到该编号。")
+    with st.expander("查看两版实际回答"):
+        st.markdown("**更新前**")
+        st.text(former["answer"])
+        st.markdown("**更新后**")
+        st.text(latest["answer"])
 
 
 with review_tab:

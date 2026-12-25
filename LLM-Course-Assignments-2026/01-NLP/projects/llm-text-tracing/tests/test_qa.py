@@ -1,11 +1,14 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from qa.engine import REFUSAL, answer, case_numbers, note_hits, retrieve
+from qa.engine import REFUSAL, answer, case_numbers, note_hits, retrieve, split_request
 from qa.index import EvidenceIndex, build
+from qa.score_table import score_rows
 from rag_eval import measure
+from tracing.data import ROOT
 
 
 class QuoteFirst:
@@ -86,6 +89,57 @@ class EvidenceQATest(unittest.TestCase):
         self.assertEqual(row["citation"], "a")
         self.assertEqual(answer(self.index, QuoteFirst(), "那换成 B 呢？", [row])["citation"], "b")
         self.assertFalse(retrieve(self.index, "测试 B 四段模型误报几篇？", [], "", True))
+
+    def test_split_lists_respect_order_and_ignore_unrelated_letters(self):
+        self.assertEqual(split_request("测评Ｂ、Ａ / B 与验证集的总分？")[0], ["B", "A", "DEV"])
+        self.assertEqual(split_request("验证子集与测试集 A 和评测 B 的联合得分")[0], ["DEV", "A", "B"])
+        self.assertEqual(split_request("测试 A 和 BERT 的联合得分")[0], ["A"])
+        self.assertEqual(split_request("模型 A 与 B 在验证集的得分")[0], ["DEV"])
+        row = answer(self.index, QuoteFirst(), "测评Ｂ、Ａ和Ｂ的总分是多少？")
+        self.assertEqual([i["citation"] for i in row["splits"]], ["b", "a"])
+        self.assertEqual(row["retrieved"], ["b", "a"])
+        self.assertEqual(row["prompt_tokens"], sum(t["prompt_tokens"] for t in row["splits"]))
+        self.assertTrue(row["verified"])
+        self.assertFalse(row["citation"])
+        self.assertEqual(answer(self.index, QuoteFirst(), "那测试 A 呢？", [row])["citation"], "a")
+
+    def test_split_comparison_preserves_gaps_and_the_requested_metric(self):
+        row = answer(self.index, QuoteFirst(), "测试 A、B 和验证集各漏检多少篇纯机器文本？")
+        self.assertEqual([i["scope"] for i in row["splits"]], ["A", "B", "DEV"])
+        self.assertEqual([i["citation"] for i in row["splits"]], ["", "b-misses", ""])
+        self.assertEqual([i["missing"] for i in row["splits"]], [True, False, True])
+        self.assertEqual(row["prompt_tokens"], row["splits"][1]["prompt_tokens"])
+        self.assertFalse(row["verified"])
+        self.assertEqual(answer(self.index, QuoteFirst(), "那测试 B 呢？", [row])["citation"], "b-misses")
+        self.assertEqual(answer(self.index, QuoteFirst(), "那测试 A 呢？", [row])["answer"], REFUSAL)
+        for question in ("测试 A、B 的纯机器漏检率？", "测试 A 和 B 的四段漏检篇数？"):
+            refusal = answer(self.index, QuoteFirst(), question)
+            self.assertTrue(all(item["missing"] for item in refusal["splits"]))
+            self.assertEqual(refusal["prompt_tokens"], 0)
+
+    def test_no_cross_split_quote_or_accidental_override(self):
+        generator = QuoteFirst()
+        q = "测试 A、B 的联合得分是多少？"
+        with patch.object(generator, "choose", return_value=(0, self.index.lookup("a")["answer"], 5)):
+            first, second = answer(self.index, generator, q)["splits"]
+        self.assertTrue(first["verified"])
+        self.assertFalse(second["verified"] or second["missing"] or second["citation"] or second["url"])
+        self.assertNotIn("0.6706", second["answer"])
+        self.assertNotIn("splits", answer(self.index, generator, q, improved=False))
+        note = "测试 A、B 的联合得分是补充材料中的自定义指标。"
+        self.assertEqual(answer(self.index, generator, q, notes=note)["answer"], note)
+        self.assertEqual(answer(self.index, generator, "测试 A、B 全量联合得分？")["answer"], REFUSAL)
+        self.assertEqual(answer(self.index, generator, "测试 A 和 B 中样本 63 的家族？")["citation"], "case-63")
+
+    def test_score_deltas_use_raw_records_only_for_consistent_verified_quotes(self):
+        cards = json.loads((ROOT / "qa/cards.json").read_text(encoding="utf-8"))
+        items = [dict(scope=s, citation=k, answer=a, verified=True) for k, _, a, _, s in cards
+                 if k in ("a-score", "b-score", "dev-score")]
+        rows = score_rows(items)
+        self.assertEqual({r["子集"]: r["差值"] for r in rows},
+                         {"测试 A": "+0.0184", "测试 B": "-0.0312", "验证子集": "+0.0129"})
+        for change in ({"verified": False}, {"answer": "数据已更改"}, {"scope": "unknown"}):
+            self.assertEqual(score_rows([dict(items[0], **change), *items[1:]]), [])
 
     def test_switches_preserve_the_metric_through_a_refusal_and_a_topic_change(self):
         history = []

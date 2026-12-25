@@ -4,6 +4,10 @@
 
 ## 实验结果
 
+**首尾方案在两个测试集上都领先吗？** 在问答页输入“测试 A、B 和验证集的联合得分分别是多少？”，可以看到首尾检测配字符溯源在测试 A 子集领先字符基线 0.0184，在测试 B 子集落后 0.0312。展开表下的三条引用可以核对原始记录。差值用未舍入的分数计算。[结果与问答对照实验](REPORT.md#同时比较多个测试集)
+
+![联合得分对比。表格分别列出测试 A、测试 B 和验证子集上的字符基线、首尾方案、差值及三条引用。](results/comparison_live.png)
+
 试着问“样本 63、630 和 93 分别标注了哪个家族？”系统会给 63 和 93 分别附上 Google 和 Moonshot 的标注出处，并说明当前案例库未收录 630。在 **实验结果 → 多样本核对** 中可以切换 16 道题，查看两版回答和每个编号的引用。这个页面直接读取归档记录，安装基础依赖后就能打开。[多样本实验与评分方法](REPORT.md#一次核对多个样本)
 
 ![多样本核对页面。更新前只回答样本 63，更新后还标出未收录的 630 并列出 93 的家族和引用。](results/case_lists_demo.png)
@@ -36,7 +40,16 @@ python -m streamlit run app.py
 
 12 月 11 日复测时，之前 24 道自编题中剩下的两题都已答对。问“来源项和分类项各乘什么系数”会引用联合评分公式，问“默认的检测器用什么模型”会引用模型配置。另设的 12 道单轮题覆盖不同问法、容易混淆的实验结果和证据卡缺少的参数，正确回答或拒答从 7/12 增至 12/12。[评分公式与默认模型的检索实测](REPORT.md#评分公式与默认模型的检索) · [24 道题逐题记录](results/fact_challenge.json)
 
-要看连续切换测试集的效果，在 **实验结果 → 跨测试集追问** 里选一组对话和轮次。例如先问测试 B 漏检了几篇，再切到测试 A，最后回到 B。页面并排列出更新前后的实际回答和证据编号，直接读取仓库中的运行记录。要复跑这组对话，先建好问答索引，在项目根目录执行下列命令。模型目录使用本机下载的 Qwen 权重。
+在 **实验结果 → 测试集对比 → 同时问多个子集** 中，选择任意一道题就能回看两版实答，无需下载模型。问答页支持同时查同一指标。命令行返回的 `splits` 数组按首次提及的顺序列出子集，每项有独立的 `scope`、`citation`、`verified` 和 `missing`。例如下面第一问只有测试 A 的证据卡能回答，测试 B 会单独提示证据不足。
+
+建好索引后，可在项目根目录复跑 16 道对比题。将第二条命令的 `--project` 指向 [12 月 14 日版](https://github.com/PennyBurden/LLM-Course/tree/09021feac318e5dccf0f9d5e1e0e3ec73f0056ef/LLM-Course-Assignments-2026/01-NLP/projects/llm-text-tracing)的本地项目目录，另选输出文件，即可用同一题集和索引复测旧版。
+
+```bash
+python rag_qa.py ask "测试 A、B 的四段方案分别误报了多少篇协作文本？"
+python research/evaluate_splits.py --project . --index runs/qa-index --model-dir models/Qwen2.5-0.5B --out runs/split-comparisons.json
+```
+
+要看连续切换测试集的效果，在 **实验结果 → 测试集对比 → 跨测试集追问** 里选一组对话和轮次。例如先问测试 B 漏检了几篇，再切到测试 A，最后回到 B。页面并排列出更新前后的实际回答和证据编号。下列命令使用本机下载的 Qwen 权重复跑这组对话。
 
 ```bash
 python research/evaluate.py --project . --questions qa/split_followups.json --index runs/qa-index --model-dir models/Qwen2.5-0.5B --out runs/split-followups.json

@@ -3,6 +3,7 @@ import json
 import pandas as pd
 import streamlit as st
 
+from qa.engine import SPLIT_LABELS
 from review_experiment import load_scores, random_review, summarize
 from tracing.data import ROOT
 
@@ -12,7 +13,7 @@ POSITIONS = {"front": "前部", "middle": "中部", "end": "后部", "absent": "
 st.set_page_config(page_title="检测与溯源实验结果", page_icon="📊")
 st.title("实验结果")
 cases_tab, review_tab, training_tab, context_tab, dialogue_tab = st.tabs(
-    ["多样本核对", "低置信度复核", "训练样本量", "长文证据定位", "跨测试集追问"]
+    ["多样本核对", "低置信度复核", "训练样本量", "长文证据定位", "测试集对比"]
 )
 
 
@@ -153,7 +154,39 @@ with context_tab:
         for sentence in sweep["cases"][topic]["distractors"]:
             st.write(sentence)
 
-with dialogue_tab:
+def compare_replay():
+    st.subheader("同时问测试 A 和 B，回答会漏掉哪一项？")
+    before = json.loads((RESULTS / "split_comparisons_previous.json").read_text(encoding="utf-8"))
+    after = json.loads((RESULTS / "split_comparisons_current.json").read_text(encoding="utf-8"))
+    old, new = before["metrics"], after["metrics"]
+    st.write(f"用同一份索引和模型回放 {new['questions']} 道自编题。"
+             "每个子集单独核对，只有按顺序答全且引用或缺项说明正确，整题才算通过。")
+    left, middle, right = st.columns(3)
+    left.metric(f"引用正确（共 {new['available']} 项）", f"{old['correct_citations']} → {new['correct_citations']}")
+    middle.metric(f"标明证据不足（共 {new['absent']} 项）", f"{old['identified_absent']} → {new['identified_absent']}")
+    right.metric(f"完整作答（共 {new['questions']} 题）", f"{old['complete']} → {new['complete']}")
+    previous = {trial["question"]: trial for trial in before["trials"]}
+    current = {trial["question"]: trial for trial in after["trials"]}
+    question = st.selectbox("选择对比问题", list(current), index=1)
+    former, latest = previous[question], current[question]
+
+    def references(trial):
+        return {item["scope"]: (item["citation"] or "已说明证据不足") if item["correct"] else "核对失败"
+                for item in trial["items"]}
+
+    old_refs, new_refs = references(former), references(latest)
+    st.table(pd.DataFrame([
+        {"子集": SPLIT_LABELS[scope], "预期引用": key or "缺少对应证据",
+         "更新前": old_refs.get(scope, "未列出"), "更新后": new_refs.get(scope, "未列出")}
+        for scope, key in latest["expected"]
+    ]).set_index("子集"))
+    st.caption("未列出表示回答遗漏了该子集。缺少证据只说明当前证据卡没有这项记录。")
+    for column, name, trial in zip(st.columns(2), ("更新前", "更新后"), (former, latest)):
+        column.markdown(f"**{name}**")
+        column.write(trial["answer"].replace("\n", "\n\n"))
+
+
+def followup_replay():
     st.subheader("只问“那测试 A 呢？”，系统还能答对原来的指标吗？")
     previous = json.loads((RESULTS / "followups_previous.json").read_text(encoding="utf-8"))
     current = json.loads((RESULTS / "followups_current.json").read_text(encoding="utf-8"))
@@ -180,3 +213,11 @@ with dialogue_tab:
         feedback = column.success if result["correct"] and result["citation"] == expected else column.warning
         feedback(result["answer"])
         column.caption(f"引用　{result['citation'] or '无'}")
+
+
+with dialogue_tab:
+    mode = st.radio("提问方式", ["同时问多个子集", "跨测试集追问"], horizontal=True)
+    if mode == "同时问多个子集":
+        compare_replay()
+    else:
+        followup_replay()

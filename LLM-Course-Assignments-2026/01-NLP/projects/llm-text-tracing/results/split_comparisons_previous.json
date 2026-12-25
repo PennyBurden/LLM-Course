@@ -1,0 +1,358 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B",
+  "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "questions_sha256": "df8987116695a0cd18d197603687393594a98fdbf1c6417ee374cc52bf9fe5eb",
+  "index": {
+    "case_documents": 5120,
+    "fact_documents": 19,
+    "unique_documents": 5139,
+    "chunks": 21160,
+    "vector_dimensions": 36073,
+    "case_ids_sha256": "b20464d52990259fbc54aa2d8ba8bb4dc304c9cd7aba382d79429007b3b62e11",
+    "case_originals_with_24_han_in_first_500": 0,
+    "chunk_characters": 480,
+    "overlap_characters": 60
+  },
+  "metrics": {
+    "questions": 16,
+    "complete": 0,
+    "available": 20,
+    "correct_citations": 9,
+    "absent": 16,
+    "identified_absent": 0
+  },
+  "trials": [
+    {
+      "question": "同时列出测试 A、B 的联合得分。",
+      "expected": [
+        [
+          "A",
+          "a-score"
+        ],
+        [
+          "B",
+          "b-score"
+        ]
+      ],
+      "answer": "在测试 A 的 768 篇子集上，字符基线的联合得分为 0.6706，首尾检测配字符溯源为 0.6890。",
+      "items": [
+        {
+          "scope": "A",
+          "citation": "a-score",
+          "correct": true
+        }
+      ],
+      "complete": false
+    },
+    {
+      "question": "测试 A、B 对四段协作文本各有多少误报？",
+      "expected": [
+        [
+          "A",
+          "a-false"
+        ],
+        [
+          "B",
+          ""
+        ]
+      ],
+      "answer": "测试 A 上，四段均值将 61 篇其他类别文本误报为协作，加入相邻差异后增至 86 篇，多出 25 篇误报。",
+      "items": [
+        {
+          "scope": "A",
+          "citation": "a-false",
+          "correct": true
+        }
+      ],
+      "complete": false
+    },
+    {
+      "question": "测试 B、A 和验证集上的联合得分分别是多少？",
+      "expected": [
+        [
+          "B",
+          "b-score"
+        ],
+        [
+          "A",
+          "a-score"
+        ],
+        [
+          "DEV",
+          "dev-score"
+        ]
+      ],
+      "answer": "在测试 B 的 768 篇子集上，字符基线的联合得分为 0.5548，首尾检测配字符溯源为 0.5237。",
+      "items": [
+        {
+          "scope": "B",
+          "citation": "b-score",
+          "correct": true
+        }
+      ],
+      "complete": false
+    },
+    {
+      "question": "验证子集和测试 B 的字符基线与首尾方案总分各是多少？",
+      "expected": [
+        [
+          "DEV",
+          "dev-score"
+        ],
+        [
+          "B",
+          "b-score"
+        ]
+      ],
+      "answer": "在测试 B 的 768 篇子集上，字符基线的联合得分为 0.5548，首尾检测配字符溯源为 0.5237。",
+      "items": [
+        {
+          "scope": "B",
+          "citation": "b-score",
+          "correct": true
+        }
+      ],
+      "complete": false
+    },
+    {
+      "question": "测评Ｂ与Ａ的联合成绩分别是多少？",
+      "expected": [
+        [
+          "B",
+          "b-score"
+        ],
+        [
+          "A",
+          "a-score"
+        ]
+      ],
+      "answer": "在测试 B 的 768 篇子集上，字符基线的联合得分为 0.5548，首尾检测配字符溯源为 0.5237。",
+      "items": [
+        {
+          "scope": "B",
+          "citation": "b-score",
+          "correct": true
+        }
+      ],
+      "complete": false
+    },
+    {
+      "question": "测试集 A / B / A 的总成绩对比。",
+      "expected": [
+        [
+          "A",
+          "a-score"
+        ],
+        [
+          "B",
+          "b-score"
+        ]
+      ],
+      "answer": "在测试 A 的 768 篇子集上，字符基线的联合得分为 0.6706，首尾检测配字符溯源为 0.6890。",
+      "items": [
+        {
+          "scope": "A",
+          "citation": "a-score",
+          "correct": true
+        }
+      ],
+      "complete": false
+    },
+    {
+      "question": "比较验证集、测试 A 和测试 B 的联合得分。",
+      "expected": [
+        [
+          "DEV",
+          "dev-score"
+        ],
+        [
+          "A",
+          "a-score"
+        ],
+        [
+          "B",
+          "b-score"
+        ]
+      ],
+      "answer": "在测试 A 的 768 篇子集上，字符基线的联合得分为 0.6706，首尾检测配字符溯源为 0.6890。",
+      "items": [
+        {
+          "scope": "A",
+          "citation": "a-score",
+          "correct": true
+        }
+      ],
+      "complete": false
+    },
+    {
+      "question": "测试 B 和测试 A 的四段模型分别误伤了多少篇？",
+      "expected": [
+        [
+          "B",
+          ""
+        ],
+        [
+          "A",
+          "a-false"
+        ]
+      ],
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "items": [],
+      "complete": false
+    },
+    {
+      "question": "在测试 A 和 B 上，四段方案分别检出多少篇人机协作文本？",
+      "expected": [
+        [
+          "A",
+          "a-collab"
+        ],
+        [
+          "B",
+          ""
+        ]
+      ],
+      "answer": "测试 A 有 264 篇真实协作文本，四段均值检出 126 篇，加入相邻差异后检出 136 篇，召回率从 47.7% 升至 51.5%。",
+      "items": [
+        {
+          "scope": "A",
+          "citation": "a-collab",
+          "correct": true
+        }
+      ],
+      "complete": false
+    },
+    {
+      "question": "验证集、评测 B 与 A 的四段协作召回率是多少？",
+      "expected": [
+        [
+          "DEV",
+          ""
+        ],
+        [
+          "B",
+          ""
+        ],
+        [
+          "A",
+          "a-collab"
+        ]
+      ],
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "items": [],
+      "complete": false
+    },
+    {
+      "question": "测试 A 和 B 分别漏检了几篇纯机器文本？",
+      "expected": [
+        [
+          "A",
+          ""
+        ],
+        [
+          "B",
+          "b-missed"
+        ]
+      ],
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "items": [],
+      "complete": false
+    },
+    {
+      "question": "测试 B、验证子集和测试 A 的首尾方案各漏掉多少篇纯机器文本？",
+      "expected": [
+        [
+          "B",
+          "b-missed"
+        ],
+        [
+          "DEV",
+          ""
+        ],
+        [
+          "A",
+          ""
+        ]
+      ],
+      "answer": "测试 B 子集有 298 篇纯机器文本，字符基线漏检 71 篇，首尾检测配字符溯源漏检 101 篇。",
+      "items": [
+        {
+          "scope": "B",
+          "citation": "b-missed",
+          "correct": true
+        }
+      ],
+      "complete": false
+    },
+    {
+      "question": "验证集与测试 A 各漏检多少篇纯机器文本？",
+      "expected": [
+        [
+          "DEV",
+          ""
+        ],
+        [
+          "A",
+          ""
+        ]
+      ],
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "items": [],
+      "complete": false
+    },
+    {
+      "question": "测试 B 和验证集的四段模型各有几篇误报？",
+      "expected": [
+        [
+          "B",
+          ""
+        ],
+        [
+          "DEV",
+          ""
+        ]
+      ],
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "items": [],
+      "complete": false
+    },
+    {
+      "question": "测试 A 和 B 采用首尾检测时，协作误报各有多少篇？",
+      "expected": [
+        [
+          "A",
+          ""
+        ],
+        [
+          "B",
+          ""
+        ]
+      ],
+      "answer": "测试 A 上，四段均值将 61 篇其他类别文本误报为协作，加入相邻差异后增至 86 篇，多出 25 篇误报。",
+      "items": [
+        {
+          "scope": "A",
+          "citation": "a-false",
+          "correct": false
+        }
+      ],
+      "complete": false
+    },
+    {
+      "question": "验证集和测试 B 四段协作文本的检出量各是多少？",
+      "expected": [
+        [
+          "DEV",
+          ""
+        ],
+        [
+          "B",
+          ""
+        ]
+      ],
+      "answer": "现有资料没有足够证据回答这个问题。",
+      "items": [],
+      "complete": false
+    }
+  ]
+}

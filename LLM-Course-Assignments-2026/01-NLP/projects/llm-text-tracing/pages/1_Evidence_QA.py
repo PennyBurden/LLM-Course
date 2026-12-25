@@ -1,16 +1,18 @@
 import os
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 from qa.engine import answer
 from qa.index import EvidenceIndex
+from qa.score_table import score_rows
 from rag_qa import DEFAULT_INDEX
 
 st.set_page_config(page_title="溯源证据问答", page_icon="📖")
 st.title("溯源证据问答")
-st.write("可同时查询多个样本的公开标注，也可询问检测方法和实验得分。")
-st.page_link("pages/2_实验结果.py", label="查看多样本核对与其他实验结果")
+st.write("一次比较多个测试集的同一指标，或按样本编号查询公开标注。每条回答都可以单独核对出处。")
+st.page_link("pages/2_实验结果.py", label="查看测试集对比与多样本核对实验")
 path = Path(os.environ.get("TRACE_QA_INDEX", DEFAULT_INDEX))
 if not (path / "manifest.json").is_file():
     st.info("先在项目根目录运行 python rag_qa.py build --data data/dataset.zip，然后刷新页面。")
@@ -32,13 +34,20 @@ def show(row):
     with st.chat_message("user"):
         st.text(row["question"])
     with st.chat_message("assistant"):
-        for item in row.get("cases", [row]):
-            if item.get("missing"):
+        splits = row.get("splits", [])
+        scores = score_rows(splits)
+        if scores:
+            st.markdown("**联合得分对比**")
+            st.table(pd.DataFrame(scores).set_index("子集"))
+            st.caption("差值用首尾方案减去字符基线，按原始分数相减后保留四位小数。正值表示首尾方案得分更高。")
+        for item in splits or row.get("cases", [row]):
+            if item.get("missing") or (splits and not item["verified"]):
                 st.info(item["answer"])
                 continue
-            st.text(item["answer"])
+            if not scores:
+                st.text(item["answer"])
             if item["verified"]:
-                with st.expander(f"已核对引用 · {item['title']}", expanded="cases" not in row):
+                with st.expander(f"已核对引用 · {item['title']}", expanded=item is row):
                     st.caption(f"证据编号　{item['citation']}")
                     st.text(item["excerpt"])
                     if item["url"]:
@@ -53,7 +62,7 @@ if turns and st.button("清空本次对话"):
     turns.clear()
 for turn in turns:
     show(turn)
-question = st.chat_input("试着问「样本 50、63 和 340 的写作方式有什么区别？」")
+question = st.chat_input("试着问「测试 A、B 和验证集的联合得分分别是多少？」")
 if question:
     try:
         with st.spinner("正在检索证据并核对引用"):
